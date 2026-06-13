@@ -1,0 +1,163 @@
+import { useState, useEffect } from 'react';
+import { signInWithUsername, signUpWithUsername, isUsernameTaken } from '../lib/db';
+import { resolveServerUrl, setServerUrl } from '../lib/netClient';
+import './LoginScreen.css';
+
+type Mode = 'login' | 'register';
+
+export default function LoginScreen() {
+  const [mode,     setMode]     = useState<Mode>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm,  setConfirm]  = useState('');
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState<string | null>(null);
+  const [serverUrl, setServerUrlState] = useState('');
+  const [serverSaved, setServerSaved] = useState(false);
+
+  useEffect(() => { setServerUrlState(resolveServerUrl()); }, []);
+
+  const reset = (m: Mode) => { setMode(m); setError(null); };
+
+  const saveServer = () => {
+    setServerUrl(serverUrl);
+    setServerSaved(true);
+    setTimeout(() => setServerSaved(false), 1500);
+  };
+
+  const validate = () => {
+    if (!username.trim() || !password) return 'Completá todos los campos';
+    if (!/^[a-zA-Z0-9_]{3,18}$/.test(username.trim())) return 'Usuario: 3-18 caracteres, solo letras, números y _';
+    if (mode === 'register') {
+      if (password.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
+      if (password !== confirm) return 'Las contraseñas no coinciden';
+    }
+    return null;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const err = validate();
+    if (err) { setError(err); return; }
+
+    setLoading(true);
+    const u = username.trim();
+
+    if (mode === 'login') {
+      const { error } = await signInWithUsername(u, password);
+      if (error) {
+        setError('Usuario o contraseña incorrectos');
+        setLoading(false);
+      }
+      // On success → App.tsx onAuthStateChange handles routing
+    } else {
+      const taken = await isUsernameTaken(u);
+      if (taken) { setError('Ese usuario ya está en uso'); setLoading(false); return; }
+
+      const { error } = await signUpWithUsername(u, password);
+      if (error) { setError(error); setLoading(false); return; }
+
+      // Sign in immediately after registration (Edge Function created user, no email sent)
+      const { error: loginErr } = await signInWithUsername(u, password);
+      if (loginErr) { setError(loginErr.message); setLoading(false); return; }
+      // App.tsx onAuthStateChange will route to menu
+    }
+  };
+
+  return (
+    <div className="login">
+      <div className="login__bg" />
+
+      <div className="login__panel panel">
+        <div className="login__logo">
+          <h1>WASTELAND</h1>
+          <div className="hazard login__hazard" />
+          <p className="login__tagline dim">SOBREVIVÍ · DOMINÁ · REMATERIALIZÁ</p>
+        </div>
+
+        <div className="login__body">
+          <div className="login__tabs">
+            <button className={`login__tab ${mode === 'login' ? 'login__tab--on' : ''}`} onClick={() => reset('login')}>INGRESAR</button>
+            <button className={`login__tab ${mode === 'register' ? 'login__tab--on' : ''}`} onClick={() => reset('register')}>REGISTRARSE</button>
+          </div>
+
+          <form className="login__form" onSubmit={handleSubmit}>
+            <div className="login__field">
+              <label className="login__label dim">USUARIO</label>
+              <input
+                className="login__input"
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                placeholder="tu_nombre"
+                disabled={loading}
+              />
+            </div>
+
+            <div className="login__field">
+              <label className="login__label dim">CONTRASEÑA</label>
+              <input
+                className="login__input"
+                type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="••••••••"
+                disabled={loading}
+              />
+            </div>
+
+            {mode === 'register' && (
+              <div className="login__field">
+                <label className="login__label dim">CONFIRMAR CONTRASEÑA</label>
+                <input
+                  className="login__input"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={e => setConfirm(e.target.value)}
+                  placeholder="••••••••"
+                  disabled={loading}
+                />
+              </div>
+            )}
+
+            {error && <p className="login__error">{error}</p>}
+
+            <button
+              type="submit"
+              className={`btn btn--primary login__btn ${loading ? 'login__btn--loading' : ''}`}
+              disabled={loading}
+            >
+              {loading ? <span className="login__spinner" /> : mode === 'login' ? 'INGRESAR' : 'CREAR CUENTA'}
+            </button>
+          </form>
+        </div>
+
+        <div className="login__footer dim">v0.1 · ALPHA</div>
+
+        <div className="login__server">
+          <div className="login__server-row">
+            <span className={`login__server-dot ${serverUrl ? 'login__server-dot--ok' : 'login__server-dot--off'}`} />
+            <label className="login__label dim">SERVIDOR</label>
+          </div>
+          <div className="login__server-input-row">
+            <input
+              className="login__input login__input--server"
+              type="text"
+              value={serverUrl}
+              onChange={e => setServerUrlState(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && saveServer()}
+              placeholder="https://xxxx.trycloudflare.com"
+            />
+            <button className="login__server-btn" onClick={saveServer}>
+              {serverSaved ? '✓' : '→'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

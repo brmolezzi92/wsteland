@@ -1,0 +1,21 @@
+.claude/
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+.vercel
+
+# Rust / Tauri build artifacts
+target/
+**/src-tauri/target/
+*.exe
+bundle/

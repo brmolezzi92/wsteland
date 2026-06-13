@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Wasteland — Servidor</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="dot off" id="dot"></div>
+  <span class="lbl off" id="lbl">DESCONECTADO</span>
+  <h1>WASTELAND — SERVIDOR</h1>
+</div>
+
+<!-- CONNECT / LAUNCH BAR -->
+<div class="connect-bar">
+  <label>RUTA</label>
+  <input id="serverPath" type="text" placeholder="C:\...\Gameproyecto\server"/>
+  <button class="btn btn-green btn-sm" onclick="startServer()">▶</button>
+  <button class="btn btn-red btn-sm"   onclick="stopServer()">■</button>
+  <span style="color:var(--border2);padding:0 2px">|</span>
+  <label>URL</label>
+  <input id="serverUrl"  type="text" placeholder="http://localhost:8787" style="width:160px"/>
+  <label>TOKEN</label>
+  <input id="adminToken" type="text" placeholder="cambiame" style="width:90px"/>
+  <button class="btn btn-amber btn-sm" onclick="connectAdmin()">CONECTAR</button>
+</div>
+<div class="connect-bar" style="padding-top:4px;padding-bottom:6px">
+  <label>TÚNEL</label>
+  <input id="tunnelUrl" type="text" readonly placeholder="Iniciá el servidor para obtener la URL…" style="color:var(--amber)"/>
+  <button class="btn btn-amber btn-sm" onclick="copyTunnel()">COPIAR</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="players">JUGADORES</div>
+  <div class="tab"        data-tab="rooms">SALAS</div>
+  <div class="tab"        data-tab="config">INTERVALOS</div>
+  <div class="tab"        data-tab="spells">HECHIZOS</div>
+  <div class="tab"        data-tab="classes">CLASES</div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- JUGADORES -->
+  <div id="panel-players" class="tab-panel active">
+    <div class="section">
+      <div class="stats-row">
+        <div class="stat-box"><div class="val" id="stat-online">0</div><div class="key">ONLINE</div></div>
+        <div class="stat-box"><div class="val" id="stat-duels">0</div><div class="key">DUELOS 1v1</div></div>
+        <div class="stat-box"><div class="val" id="stat-uptime">—</div><div class="key">UPTIME</div></div>
+        <div class="stat-box"><div class="val" id="stat-tick">—</div><div class="key">TICK RATE</div></div>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>USUARIO</th><th>CLASE</th><th>ZONA</th><th>HP</th><th>PING</th><th>ESTADO</th><th></th>
+        </tr></thead>
+        <tbody id="players-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SALAS -->
+  <div id="panel-rooms" class="tab-panel">
+    <div class="rooms-grid">
+      <div class="room-col">
+        <div class="room-col-head"><span>1v1 DUELOS</span><span id="cnt-1v1">0</span></div>
+        <div id="rooms-1v1"><div class="room-empty">Sin duelos activos</div></div>
+      </div>
+      <div class="room-col">
+        <div class="room-col-head"><span>2v2</span><span>0</span></div>
+        <div class="coming-soon">PRÓXIMAMENTE</div>
+      </div>
+      <div class="room-col">
+        <div class="room-col-head"><span>4v4</span><span>0</span></div>
+        <div class="coming-soon">PRÓXIMAMENTE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERVALOS -->
+  <div id="panel-config" class="tab-panel">
+    <div class="scroll">
+      <div class="config-grid">
+        <div class="config-card">
+          <label>TICK RATE (simulaciones/s)</label>
+          <div class="readonly" id="cfg-tick">—</div>
+          <div class="note">Requiere reiniciar el servidor para cambiar.</div>
+        </div>
+        <div class="config-card">
+          <label>SNAPSHOT RATE (snapshots/s → clientes)</label>
+          <div class="readonly" id="cfg-snap">—</div>
+          <div class="note">Requiere reiniciar el servidor para cambiar.</div>
+        </div>
+        <div class="config-card">
+          <label>ADMIN RATE (métricas/s)</label>
+          <div class="readonly" id="cfg-admin">—</div>
+          <div class="note">Requiere reiniciar el servidor para cambiar.</div>
+        </div>
+        <div class="config-card">
+          <label>COOLDOWN CAP (seg) — editable en vivo</label>
+          <div class="num-row">
+            <input type="number" id="cfg-cdcap" value="1" min="0.1" max="60" step="0.1"/>
+            <span class="unit">segundos</span>
+            <button class="btn btn-amber btn-sm" onclick="saveCdCap()">APLICAR</button>
+          </div>
+          <div class="note">Tope máximo de cooldown para todos los hechizos. Efecto inmediato.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HECHIZOS -->
+  <div id="panel-spells" class="tab-panel">
+    <div class="spells-layout">
+      <div class="spell-list" id="spell-list"></div>
+      <div class="spell-detail" id="spell-detail">
+        <div style="color:var(--dim);padding:20px;font-size:11px">Seleccioná un hechizo para editarlo.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASES -->
+  <div id="panel-classes" class="tab-panel">
+    <div class="classes-layout">
+      <div class="class-list" id="class-list"></div>
+      <div class="class-detail scroll" id="class-detail">
+        <div style="color:var(--dim);padding:20px;font-size:11px">Seleccioná una clase para editarla.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed;bottom:16px;right:16px;padding:8px 16px;font-size:12px;letter-spacing:1px;color:#fff;opacity:0;transition:opacity .3s;pointer-events:none;"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
